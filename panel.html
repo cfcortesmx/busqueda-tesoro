@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel · Brindis 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<style>
+  main { max-width: 820px; }
+  .fases button { padding: 10px 12px; font-size: 13px; }
+  .fases button.actual { outline: 3px solid var(--texto); }
+  select.mini { padding: 6px; font-size: 13px; }
+  td button { padding: 6px 10px; font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Panel del brindis</h1>
+  <p class="mensaje" id="msg"></p>
+  <div id="vista"><p class="tenue">Cargando…</p></div>
+</main>
+
+<script src="config.js"></script>
+<script src="comun.js"></script>
+<script>
+const CLAVE = new URLSearchParams(location.search).get('clave');
+const NOMBRES = { registro: '1 · Registro', equipos: '2 · Equipos', busqueda: '3 · Búsqueda', cierre: '4 · Cierre', premiacion: '5 · Premiación', sorteo: '6 · Sorteo' };
+let d = null;
+
+async function op(o, extra = {}, confirmar) {
+  if (confirmar && !confirm(confirmar)) return;
+  const r = await preguntar({ accion: 'admin', clave: CLAVE, op: o, ...extra });
+  const m = $('#msg');
+  if (!r.ok) { m.className = 'mensaje mal'; m.textContent = r.error; return; }
+  m.className = 'mensaje bien'; m.textContent = o === 'ver' ? '' : 'Hecho ✔';
+  if (o !== 'ver') setTimeout(() => { if (m.textContent === 'Hecho ✔') m.textContent = ''; }, 2500);
+  sincronizar(r.ahora); d = r; pintar();
+}
+
+function opcionesPersonas(sel = '') {
+  return `<option value="">—</option>` + d.personas.map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('');
+}
+
+function pintar() {
+  // no repintar mientras Carlos tiene un campo enfocado
+  if (document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return;
+  const base = location.href.replace(/panel\.html.*$/, '');
+  const equipoSel = (p) => `<select class="mini" data-mover="${p.id}"><option value="">sin equipo</option>${d.activos.map(e => {
+    const c = d.colores.find(x => x.id === e); return `<option value="${e}" ${p.equipo === e ? 'selected' : ''}>${c.emoji} ${c.nombre}</option>`; }).join('')}</select>`;
+  $('#vista').innerHTML = `
+  <div class="caja"><h2>Fase</h2>
+    <div class="fila fases">${d.fases.map(f => `<button class="${f === d.fase ? 'actual' : 'sec'}" data-fase="${f}">${NOMBRES[f]}</button>`).join('')}</div>
+    ${d.fin ? `<p>Reloj de la búsqueda: <span class="reloj" id="reloj"></span></p>` : ''}
+    <div class="fila" style="margin-top:10px">
+      <input id="min" type="number" value="30" style="width:90px"> <span class="tenue">min</span>
+      <button id="empezar">Empezar búsqueda</button>
+      <button class="sec" id="mas5">+5 min</button>
+    </div>
+  </div>
+
+  <div class="caja"><h2>Personas (${d.personas.length})</h2>
+    <div class="fila" style="margin-bottom:12px">
+      <input id="nequipos" type="number" min="2" max="6" placeholder="auto" style="width:90px"> <span class="tenue">equipos</span>
+      <button id="armar">Armar equipos al azar</button>
+    </div>
+    <table>${d.personas.map(p => `<tr><td>${esc(p.nombre)}</td><td>${d.activos.length ? equipoSel(p) : ''}</td>
+      <td><button class="sec" data-borrar="${p.id}">Quitar</button></td></tr>`).join('')}</table>
+    <div class="fila" style="margin-top:12px">
+      <select id="nuevoR"><option value="">Agregar del roster…</option>${d.roster.map((n, i) => `<option value="${i}">${esc(n)}</option>`).join('')}</select>
+      <input id="nuevoN" placeholder="o escribe un nombre"><button class="sec" id="agregar">Agregar</button>
+    </div>
+    <p class="tenue" style="font-size:13px">Quien llega tarde entra solo al equipo más chico; aquí lo puedes mover.</p>
+  </div>
+
+  <div class="caja"><h2>Karts</h2>
+    <div class="fila"><span>🥇</span><select id="k1">${opcionesPersonas()}</select>
+      <span>🥈</span><select id="k2">${opcionesPersonas()}</select>
+      <span>🥉</span><select id="k3">${opcionesPersonas()}</select><button id="kart">Guardar ronda</button></div>
+    <table style="margin-top:10px">${d.karts.map((r, i) => `<tr><td>Ronda ${i + 1}</td><td>${r.map(esc).join(' · ')}</td>
+      <td><button class="sec" data-kart="${i}">Borrar</button></td></tr>`).join('')}</table>
+  </div>
+
+  <div class="caja"><h2>Equipos (en vivo, sin congelar)</h2>
+    <table><tr><th>#</th><th>Equipo</th><th>Pts</th><th>Palabras</th><th>Bono</th><th>Dio</th><th>Dorado</th><th>Errores</th></tr>
+    ${d.equipos.map(e => `<tr><td>${e.lugar}</td><td class="c-${e.id}"><span class="color">${e.emoji} ${e.nombre}</span></td><td><b>${e.puntos}</b></td>
+      <td>${e.pares}/${e.total}</td><td>${e.bonoFrase}</td><td>${e.dar}</td><td>${e.dorado}</td><td>${e.errores}</td></tr>`).join('')}</table>
+  </div>
+
+  <div class="caja"><h2>Orden del sorteo (privado)</h2>
+    <table><tr><th>Turno</th><th>Persona</th><th>Piezas</th><th>Lugar</th><th>Karts</th><th>Total</th></tr>
+    ${d.ranking.map(x => `<tr><td>${x.turno}</td><td>${esc(x.nombre)}</td><td>${x.piezas}</td><td>${x.lugar}</td><td>${x.karts}</td><td><b>${x.total}</b></td></tr>`).join('')}</table>
+  </div>
+
+  <div class="caja"><h2>Ligas</h2>
+    <p>Juego (objetos de Gather): <code>${esc(base)}</code></p>
+    <p>Marcador público: <code>${esc(base)}marcador.html</code></p>
+    <p>Tu pantalla para compartir: <a href="marcador.html?clave=${encodeURIComponent(CLAVE)}" target="_blank" style="color:var(--oro)">marcador con controles</a></p>
+    <button class="peligro" id="reiniciar">Reiniciar todo</button>
+  </div>`;
+
+  document.querySelectorAll('[data-fase]').forEach(b => b.onclick = () => op('fase', { v: b.dataset.fase }, `¿Pasar a ${NOMBRES[b.dataset.fase]}?`));
+  document.querySelectorAll('[data-mover]').forEach(s => s.onchange = () => { s.blur(); op('mover', { id: s.dataset.mover, e: s.value }); });
+  document.querySelectorAll('[data-borrar]').forEach(b => b.onclick = () => op('borrar', { id: b.dataset.borrar }, '¿Quitar a esta persona?'));
+  document.querySelectorAll('[data-kart]').forEach(b => b.onclick = () => op('kartborrar', { i: b.dataset.kart }, '¿Borrar esta ronda?'));
+  $('#empezar').onclick = () => op('empezar', { min: $('#min').value }, `¿Empezar la búsqueda con ${$('#min').value} minutos?`);
+  $('#mas5').onclick = () => op('extender', { min: 5 });
+  $('#armar').onclick = () => op('armar', { n: $('#nequipos').value }, d.activos.length ? '¿Volver a armar los equipos? Se pierden los de ahora.' : '¿Armar los equipos?');
+  $('#agregar').onclick = () => { const rid = $('#nuevoR').value, nombre = $('#nuevoN').value; $('#nuevoR').blur(); $('#nuevoN').blur(); op('agregar', rid ? { rid } : { nombre }); };
+  $('#kart').onclick = () => { const v = ['#k1', '#k2', '#k3'].map(s => $(s).value); ['#k1', '#k2', '#k3'].forEach(s => $(s).blur()); op('kart', { a: v[0], b: v[1], c: v[2] }); };
+  $('#reiniciar').onclick = () => { if (prompt('Esto borra TODO (registros, equipos, puntos). Escribe SI para confirmar') === 'SI') op('reiniciar', { confirmar: 'SI' }); };
+}
+
+setInterval(() => { const el = $('#reloj'); if (el && d && d.fin) el.textContent = mmss(faltan(d.fin)); }, 500);
+setInterval(() => op('ver'), 6000);
+if (!CLAVE) $('#vista').innerHTML = '<p class="mal">Falta la clave en la liga.</p>'; else op('ver');
+</script>
+</body>
+</html>

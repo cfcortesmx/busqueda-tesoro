@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marcador · Brindis MagmaLabs 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<style>
+  main { max-width: 900px; text-align: center; }
+  .barra { display: flex; align-items: center; gap: 14px; margin: 12px 0; text-align: left; }
+  .barra .nom { width: 170px; font-weight: 800; }
+  .barra .riel { flex: 1; height: 34px; background: var(--panel); border-radius: 10px; overflow: hidden; }
+  .barra .llena { height: 100%; background: var(--c); transition: width .8s; }
+  .barra .pts { width: 70px; font-family: "Press Start 2P", monospace; font-size: 16px; text-align: right; }
+  .equipos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; text-align: left; }
+  .aparece { animation: aparece .6s ease-out; }
+  @keyframes aparece { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
+  .lugar { font-family: "Press Start 2P", monospace; font-size: 28px; }
+  .podio .caja { display: flex; align-items: center; gap: 18px; text-align: left; }
+  .cuenta { font-family: "Press Start 2P", monospace; font-size: 120px; color: var(--oro); margin: 60px 0; }
+  .turno { font-family: "Press Start 2P", monospace; font-size: 32px; line-height: 1.5; margin: 30px 0; }
+  .controles { margin-top: 24px; display: flex; gap: 10px; justify-content: center; }
+</style>
+</head>
+<body>
+<main><div id="vista"><p class="tenue">Cargando…</p></div><div class="controles" id="controles"></div></main>
+
+<script src="config.js"></script>
+<script src="comun.js"></script>
+<script>
+const CLAVE = new URLSearchParams(location.search).get('clave');
+let datos = null, pintada = '', mostrados = 0, revelando = false;
+
+async function ciclo() {
+  try {
+    const r = CLAVE ? await preguntar({ accion: 'admin', clave: CLAVE, op: 'ver' }) : await preguntar({ accion: 'marcador' });
+    if (!r.ok) throw new Error(r.error);
+    sincronizar(r.ahora);
+    const cambioFase = !datos || datos.fase !== r.fase;
+    datos = r;
+    if (cambioFase) { pintada = ''; mostrados = 0; revelando = false; $('#controles').innerHTML = ''; }
+    pintar();
+  } catch (e) { if (!datos) $('#vista').innerHTML = `<p class="mal">${esc(e.message)}</p>`; }
+}
+
+const titulo = (t, sub = '') => `<h1>${t}</h1>${sub ? `<p class="tenue">${sub}</p>` : ''}`;
+
+function pintar() {
+  const f = datos.fase;
+  if (f === 'registro') {
+    const nombres = CLAVE ? datos.personas.map(p => p.nombre) : datos.nombres;
+    return poner('reg' + nombres.length, titulo('🥂 Regístrate', 'Acércate al letrero del salón azul y elige tu nombre.') +
+      `<p class="grande">${nombres.length}</p><p class="tenue">ya están registrados</p>
+       <div>${nombres.map(n => `<span class="chip">${esc(n)}</span>`).join('')}</div>`);
+  }
+  if (f === 'equipos') return equipos();
+  if (f === 'busqueda' || f === 'cierre') return carrera();
+  if (!CLAVE) return poner('oculto', titulo('👀', 'Mira la pantalla de Carlos.'));
+  if (f === 'premiacion') return premiacion();
+  if (f === 'sorteo') return sorteo();
+}
+
+function poner(nombre, html) { if (pintada !== nombre) { pintada = nombre; $('#vista').innerHTML = html; } }
+
+// ---------------------------------------------------------------- equipos (Carlos los revela uno por uno)
+function equipos() {
+  const eqs = CLAVE ? datos.colores.filter(c => datos.activos.includes(c.id)).map(c => ({ ...c, miembros: datos.personas.filter(p => p.equipo === c.id).map(p => p.nombre) }))
+                    : datos.equipos;
+  const visibles = CLAVE ? eqs.slice(0, mostrados) : eqs;
+  const html = titulo('Los equipos', CLAVE && mostrados < eqs.length ? `Faltan ${eqs.length - mostrados} por revelar` : 'Vayan a la mesa de su color') +
+    `<div class="equipos">${visibles.map((e, i) => `<div class="caja c-${e.id} borde-color ${CLAVE && i === mostrados - 1 ? 'aparece' : ''}">
+      <h2 class="color">${e.emoji} ${esc(e.nombre)}</h2>${e.miembros.map(n => `<span class="chip">${esc(n)}</span>`).join('')}</div>`).join('')}</div>`;
+  poner('eq' + mostrados + JSON.stringify(eqs), html);
+  if (CLAVE) $('#controles').innerHTML = mostrados < eqs.length ? `<button id="sig">Revelar siguiente equipo</button>` : '';
+  const b = $('#sig'); if (b) b.onclick = () => { mostrados++; pintada = ''; equipos(); };
+}
+
+// ---------------------------------------------------------------- la búsqueda en vivo
+function carrera() {
+  let eqs = datos.equipos.map(e => ({ ...e }));
+  const congelado = datos.congelado || (CLAVE && datos.fin && faltan(datos.fin) <= 5 * 60000);
+  if (CLAVE && congelado) eqs = eqs.map(e => ({ ...e, puntos: '?' }));   // en la pantalla compartida tampoco se ven
+  const max = Math.max(10, ...eqs.map(e => Number(e.puntos) || 0));
+  if (!congelado) eqs.sort((a, b) => b.puntos - a.puntos);
+  const html = titulo(datos.fase === 'cierre' ? '¡Se acabó el tiempo!' : 'Búsqueda del tesoro') +
+    `<p class="reloj" id="reloj" style="font-size:36px;margin:10px 0 20px"></p>
+     ${congelado ? `<p class="oro pixel" style="font-size:12px">❄️ Marcador congelado: el resultado se revela en la premiación</p>` : ''}
+     ${eqs.map(e => `<div class="barra c-${e.id}"><span class="nom color">${e.emoji} ${esc(e.nombre)}</span>
+        <div class="riel"><div class="llena" style="width:${congelado ? 0 : Math.max(2, 100 * Math.max(0, e.puntos) / max)}%"></div></div>
+        <span class="pts">${e.puntos}</span></div>`).join('')}`;
+  poner('car' + congelado + JSON.stringify(eqs.map(e => [e.id, e.puntos])) + datos.fase, html);
+}
+
+// ---------------------------------------------------------------- premiación: cuenta regresiva y lugares de abajo hacia arriba
+function premiacion() {
+  const eqs = datos.equipos;   // ya vienen en orden de lugar
+  if (revelando !== true) {
+    if (revelando === 'contando') return;
+    poner('pre', titulo('🏆 Premiación', 'Los lugares se revelan de abajo hacia arriba.'));
+    $('#controles').innerHTML = `<button id="rev">Revelar</button>`;
+    $('#rev').onclick = async () => {
+      $('#controles').innerHTML = ''; revelando = 'contando';
+      for (let n = 5; n >= 1; n--) { $('#vista').innerHTML = `<div class="cuenta aparece">${n}</div>`; await new Promise(r => setTimeout(r, 1000)); }
+      revelando = true; mostrados = 1; pintada = ''; premiacion();
+    };
+    return;
+  }
+  const visibles = eqs.slice(eqs.length - mostrados);
+  poner('pre' + mostrados, titulo('🏆 Premiación') + `<div class="podio">${visibles.map((e, i) => `
+    <div class="caja c-${e.id} borde-color ${i === 0 ? 'aparece' : ''}"><span class="lugar color">${e.lugar}°</span>
+      <div style="flex:1"><h2 class="color" style="margin:0">${e.emoji} ${esc(e.nombre)}</h2>
+      <span class="tenue">${e.miembros.map(esc).join(' · ')}</span></div><span class="pixel oro" style="font-size:20px">${e.puntos}</span></div>`).join('')}</div>`);
+  $('#controles').innerHTML = mostrados < eqs.length ? `<button id="sig">Siguiente lugar</button>` : '';
+  const b = $('#sig'); if (b) b.onclick = () => { mostrados++; premiacion(); };
+}
+
+// ---------------------------------------------------------------- sorteo: solo el turno, sin puntos
+function sorteo() {
+  const lista = datos.ranking;
+  if (!mostrados) mostrados = 1;
+  const x = lista[mostrados - 1];
+  poner('sor' + mostrados, titulo('🎁 Sorteo de regalos', `Turno ${mostrados} de ${lista.length}`) +
+    (x ? `<p class="turno aparece">${esc(x.nombre)}</p>` : ''));
+  $('#controles').innerHTML = `<button class="sec" id="ant" ${mostrados <= 1 ? 'disabled' : ''}>Anterior</button>
+    <button id="sig" ${mostrados >= lista.length ? 'disabled' : ''}>Siguiente turno</button>`;
+  $('#ant').onclick = () => { mostrados--; sorteo(); };
+  $('#sig').onclick = () => { mostrados++; sorteo(); };
+}
+
+setInterval(() => { const el = $('#reloj'); if (el && datos && datos.fin) el.textContent = mmss(faltan(datos.fin)); }, 500);
+setInterval(() => { if (!revelando) ciclo(); }, 5000);
+ciclo();
+</script>
+</body>
+</html>

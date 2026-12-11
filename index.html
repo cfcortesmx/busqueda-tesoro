@@ -3,177 +3,186 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Búsqueda del tesoro</title>
+<title>Brindis MagmaLabs 2026</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --fondo: #1b1f3a;
-    --panel: #262b52;
-    --borde: #3a4178;
-    --texto: #f3f1ea;
-    --tenue: #a9acd0;
-    --rojo: #e0474c;
-    --verde: #3fbf7f;
-    --oro: #f5c542;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; min-height: 100vh; background: var(--fondo); color: var(--texto);
-    font-family: Inter, system-ui, sans-serif; display: flex; justify-content: center; padding: 24px 16px;
-  }
-  main { width: 100%; max-width: 640px; }
-  .equipo {
-    font-family: "Press Start 2P", monospace; font-size: 12px; color: var(--rojo);
-    letter-spacing: 1px; margin: 0 0 10px; text-transform: uppercase;
-  }
-  h1 { font-family: "Press Start 2P", monospace; font-size: 20px; line-height: 1.5; margin: 0 0 6px; }
-  .ayuda { color: var(--tenue); margin: 0 0 22px; font-size: 15px; }
-  .puntos {
-    display: flex; align-items: baseline; gap: 10px; background: var(--panel);
-    border: 2px solid var(--borde); border-radius: 10px; padding: 12px 16px; margin-bottom: 18px;
-  }
-  .puntos b { font-family: "Press Start 2P", monospace; font-size: 22px; color: var(--oro); }
-  .puntos span { color: var(--tenue); }
-  .frase { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 22px; min-height: 52px; }
-  .palabra {
-    display: flex; border: 2px solid var(--borde); border-radius: 10px; overflow: hidden;
-    background: var(--panel); transition: border-color .3s, box-shadow .3s;
-  }
-  .palabra.completa { border-color: var(--verde); box-shadow: 0 0 0 3px rgba(63,191,127,.25); }
-  .mitad {
-    min-width: 78px; padding: 14px 10px; text-align: center;
-    font-family: "Press Start 2P", monospace; font-size: 14px; color: var(--tenue);
-  }
-  .mitad + .mitad { border-left: 2px dashed var(--borde); }
-  .mitad.vista { color: var(--texto); }
-  .palabra.completa .mitad { color: var(--verde); }
-  .palabra.completa .mitad + .mitad { border-left-color: transparent; }
-  form { display: flex; gap: 10px; }
-  input {
-    flex: 1; min-width: 0; font: 600 18px Inter, sans-serif; text-transform: uppercase; letter-spacing: 1px;
-    padding: 14px; border-radius: 10px; border: 2px solid var(--borde); background: #12152b; color: var(--texto);
-  }
-  input:focus { outline: none; border-color: var(--oro); }
-  button {
-    font: 800 16px Inter, sans-serif; padding: 0 20px; border-radius: 10px; border: 0;
-    background: var(--oro); color: #1b1f3a; cursor: pointer;
-  }
-  button:disabled { opacity: .5; cursor: wait; }
-  .mensaje { min-height: 26px; margin: 14px 0 0; font-weight: 600; }
-  .mensaje.bien { color: var(--verde); }
-  .mensaje.mal { color: var(--rojo); }
-  .mensaje.oro { color: var(--oro); }
-  .mensaje.tenue { color: var(--tenue); font-weight: 400; }
-  .reiniciar { margin-top: 30px; background: none; color: var(--tenue); font-weight: 400; font-size: 13px; padding: 0; text-decoration: underline; }
-</style>
+<link rel="stylesheet" href="estilos.css">
 </head>
 <body>
 <main>
-  <p class="equipo" id="equipo">Equipo · prueba</p>
-  <h1>Búsqueda del tesoro</h1>
-  <p class="ayuda">Cada regalo escondido trae un código. Escríbelo aquí para descubrir su mitad de la frase.</p>
-
-  <div class="puntos"><b id="puntos">–</b><span>puntos</span></div>
-
-  <div class="frase" id="frase"></div>
-
-  <form id="forma" autocomplete="off">
-    <input id="codigo" placeholder="Ej. FE-03B" aria-label="Código">
-    <button type="submit" id="abrir">Abrir</button>
-  </form>
-  <p class="mensaje tenue" id="mensaje">Cargando…</p>
-
-  <button class="reiniciar" id="reiniciar" type="button">Reiniciar la prueba</button>
+  <div class="fila" style="justify-content:space-between;margin-bottom:6px">
+    <span class="tenue" id="quien"></span>
+    <button class="enlace" id="cambiar" hidden>¿No eres tú?</button>
+  </div>
+  <div id="vista"><p class="tenue">Cargando…</p></div>
 </main>
 
 <script src="config.js"></script>
+<script src="comun.js"></script>
 <script>
-  var EQUIPO = (new URLSearchParams(location.search).get("equipo") || "rojo").toLowerCase();
-  document.getElementById("equipo").textContent = "Equipo " + EQUIPO + " · prueba";
+const LLAVE = 'brindis2026_persona';
+let persona = guardado.get(LLAVE);
+let ultimo = null;          // última respuesta de estado
+let pintada = '';           // qué vista está en pantalla, para no borrar lo que alguien escribe
 
-  function preguntar(params) {
-    params.equipo = EQUIPO;
-    var url = window.API_URL + "?" + new URLSearchParams(params).toString();
-    return fetch(url).then(function (r) { return r.json(); });
+$('#cambiar').onclick = () => { guardado.del(LLAVE); persona = null; pintada = ''; ciclo(); };
+
+async function ciclo() {
+  try {
+    if (!persona) return await registro();
+    const r = await preguntar({ accion: 'estado', persona });
+    if (!r.ok) throw new Error(r.error);
+    sincronizar(r.ahora);
+    if (!r.persona) { guardado.del(LLAVE); persona = null; pintada = ''; return await registro(); }
+    ultimo = r;
+    pintar(r);
+  } catch (e) {
+    if (!pintada) $('#vista').innerHTML = `<p class="mal">No me pude conectar. Reintento en unos segundos…</p>`;
   }
+}
 
-  function pintar(estado) {
-    var frase = document.getElementById("frase");
-    frase.innerHTML = "";
-    estado.palabras.forEach(function (par) {
-      var caja = document.createElement("div");
-      caja.className = "palabra";
-      var listas = 0;
-      par.forEach(function (texto) {
-        if (texto) listas++;
-        var celda = document.createElement("div");
-        celda.className = "mitad" + (texto ? " vista" : "");
-        celda.textContent = texto || "? ? ?";
-        caja.appendChild(celda);
-      });
-      if (listas === par.length) caja.classList.add("completa");
-      frase.appendChild(caja);
-    });
-    document.getElementById("puntos").textContent = estado.puntos;
+// ---------------------------------------------------------------- registro
+async function registro() {
+  if (pintada === 'registro') return;
+  $('#quien').textContent = ''; $('#cambiar').hidden = true;
+  const r = await preguntar({ accion: 'personas' });
+  if (['cierre', 'premiacion', 'sorteo'].includes(r.fase)) {
+    return vista('cerrado', `<h1>El juego ya cerró</h1><p class="tenue">Pero el brindis sigue: quédate en el salón azul 🥂</p>`);
   }
+  pintada = 'registro';
+  const opciones = r.personas.map(p => `<option value="${p.rid}">${esc(p.nombre)}</option>`).join('');
+  $('#vista').innerHTML = `
+    <h1>¡Bienvenidos al brindis! 🥂</h1>
+    <p class="tenue">Elige tu nombre para entrar al juego. Con él armamos los equipos y llevamos tus puntos para el sorteo de regalos.</p>
+    <div class="caja">
+      <select id="nombre" style="width:100%"><option value="">Elige tu nombre…</option>${opciones}<option value="otro">No estoy en la lista</option></select>
+      <input id="otro" placeholder="Escribe tu nombre" style="width:100%;margin-top:10px" hidden>
+      <div style="margin-top:12px"><button id="entrar">Entrar</button></div>
+      <p class="mensaje" id="msg"></p>
+    </div>`;
+  $('#nombre').onchange = () => { $('#otro').hidden = $('#nombre').value !== 'otro'; };
+  $('#entrar').onclick = async () => {
+    const v = $('#nombre').value;
+    if (!v) return ($('#msg').textContent = 'Elige tu nombre.');
+    const params = { accion: 'registrar' };
+    if (v === 'otro') params.nombre = $('#otro').value; else params.rid = v;
+    $('#entrar').disabled = true;
+    try {
+      const x = await preguntar(params);
+      if (!x.ok) { $('#msg').className = 'mensaje mal'; $('#msg').textContent = x.error; return; }
+      persona = x.persona; guardado.set(LLAVE, persona); pintada = ''; ciclo();
+    } catch (e) {
+      $('#msg').className = 'mensaje mal'; $('#msg').textContent = 'No se pudo registrar. Intenta otra vez.';
+    } finally { $('#entrar').disabled = false; }
+  };
+}
 
-  function avisar(texto, tipo) {
-    var m = document.getElementById("mensaje");
-    m.textContent = texto;
-    m.className = "mensaje " + tipo;
+// ---------------------------------------------------------------- vistas por fase
+function pintar(r) {
+  $('#quien').textContent = r.persona.nombre; $('#cambiar').hidden = false;
+  const eq = r.equipo;
+  if (r.fase === 'registro' || !eq) {
+    return vista('espera-' + r.fase, `<h1>Listo, ${esc(r.persona.nombre.split(' ')[0])} 🎄</h1>
+      <p class="tenue">${r.fase === 'registro'
+        ? 'En unos minutos armamos los equipos al azar. Deja esta ventana abierta: aquí vas a ver el tuyo.'
+        : 'Carlos te va a asignar a un equipo en un momento.'}</p>`);
   }
-
-  function ocupado(si) {
-    document.getElementById("abrir").disabled = si;
+  const cab = `<p class="pixel color c-${eq.id}" style="font-size:12px">${eq.emoji} Equipo ${esc(eq.nombre)}</p>`;
+  const gente = eq.companeros.map(c => `<span class="chip">${esc(c.nombre)}</span>`).join('');
+  if (r.fase === 'equipos') {
+    return vista('equipos-' + eq.id + eq.companeros.length, `${cab}<h1>Ya tienes equipo</h1>
+      <div class="caja c-${eq.id} borde-color"><p class="tenue" style="margin-top:0">Tu equipo:</p>${gente}</div>
+      <p>Ve a la <b class="color c-${eq.id}">mesa ${esc(eq.nombre.toLowerCase())}</b>. Ahí está su buzón, que es esta misma página.</p>`);
   }
-
-  function fallo() {
-    ocupado(false);
-    avisar("No pudimos conectar. Intenta de nuevo.", "mal");
+  if (r.fase === 'busqueda') return buzon(r, cab);
+  if (r.fase === 'cierre') {
+    return vista('cierre', `${cab}<h1>¡Se acabó el tiempo!</h1>${tablero(eq)}
+      <p class="tenue">Regresen al salón azul: viene la premiación.</p>`);
   }
+  vista('pantalla', `${cab}<h1>Mira la pantalla de Carlos 👀</h1><p class="tenue">Ahí va todo lo que sigue.</p>`);
+}
 
-  document.getElementById("forma").addEventListener("submit", function (ev) {
-    ev.preventDefault();
-    var campo = document.getElementById("codigo");
-    var codigo = campo.value.trim();
-    if (!codigo) return;
-    campo.value = "";
-    ocupado(true);
-    avisar("Abriendo…", "tenue");
-    preguntar({ accion: "codigo", codigo: codigo }).then(function (r) {
-      ocupado(false);
-      if (!r.ok) { avisar(r.error || "Algo falló.", "mal"); return; }
-      pintar(r.estado);
-      var mensajes = {
-        error: ["Ese código no existe. −1 punto.", "mal"],
-        repetido: ["Ese ya lo tenían.", "mal"],
-        mitad: ["Encontraron «" + r.texto + "». Falta su otra mitad.", "bien"],
-        par: ["¡Par completo: " + r.palabra + "! +3 puntos.", "bien"],
-        frase: ["¡Frase completa! +10 de bono.", "oro"]
-      };
-      var m = mensajes[r.resultado];
-      avisar(m[0], m[1]);
-    }).catch(fallo);
-  });
+function vista(nombre, html) {
+  if (pintada === nombre) return;
+  pintada = nombre; $('#vista').innerHTML = html;
+}
 
-  document.getElementById("reiniciar").addEventListener("click", function () {
-    ocupado(true);
-    preguntar({ accion: "reiniciar" }).then(function (r) {
-      ocupado(false);
-      if (r.ok) { pintar(r.estado); avisar("", "tenue"); }
-    }).catch(fallo);
-  });
+function tablero(eq) {
+  const frase = eq.frase.map(p => p.t !== undefined
+    ? `<span class="conector">${esc(p.t.trim() || '·')}</span>`
+    : `<div class="palabra ${p.mitades ? 'completa' : ''}">${(p.mitades || ['? ? ?', '? ? ?']).map(m => `<div class="mitad">${esc(m)}</div>`).join('')}</div>`).join('');
+  return `<div class="caja"><div class="fila" style="justify-content:space-between;margin-bottom:12px">
+      <span><b class="pixel oro" style="font-size:20px">${eq.puntos}</b> <span class="tenue">puntos</span></span>
+      <span class="reloj" id="reloj"></span></div><div class="frase">${frase}</div></div>`;
+}
 
-  if (!window.API_URL || window.API_URL.indexOf("PEGAR") >= 0) {
-    avisar("Falta conectar la caja fuerte (API_URL en config.js).", "mal");
-  } else {
-    preguntar({}).then(function (r) {
-      if (!r.ok) { avisar(r.error || "Algo falló.", "mal"); return; }
-      pintar(r.estado);
-      avisar("", "tenue");
-    }).catch(fallo);
+function buzon(r, cab) {
+  const eq = r.equipo;
+  const opciones = eq.companeros.map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
+  const clave = 'buzon-' + eq.puntos + JSON.stringify(eq.frase) + JSON.stringify(eq.dar || '') + eq.companeros.map(c => c.id).join();
+  if (pintada.startsWith('buzon-')) {
+    if (pintada !== clave) {
+      $('#tab').innerHTML = tablero(eq); $('#extra').innerHTML = extra(eq);
+      for (const s of ['#n1', '#n2']) { const v = $(s).value; $(s).innerHTML = `<option value="">${s === '#n1' ? 'Persona 1…' : 'Persona 2…'}</option>${opciones}`; $(s).value = v; }
+      pintada = clave;
+    }
+    return;
   }
+  pintada = clave;
+  $('#vista').innerHTML = `${cab}
+    <div id="tab">${tablero(eq)}</div>
+    <div class="caja">
+      <h2>Buzón</h2>
+      <p class="tenue" style="margin-top:0">Cada palabra está partida en dos. Escriban los <b>dos códigos</b> que creen que forman una palabra. Si es correcta, +3. Si no, −1.</p>
+      <div class="fila"><input class="codigo" id="a" placeholder="Código 1" autocomplete="off"><input class="codigo" id="b" placeholder="Código 2" autocomplete="off"></div>
+      <p class="tenue" style="margin:14px 0 6px">¿Quiénes la armaron? Dos personas distintas; suman para el sorteo.</p>
+      <div class="fila"><select id="n1" style="flex:1"><option value="">Persona 1…</option>${opciones}</select>
+        <select id="n2" style="flex:1"><option value="">Persona 2…</option>${opciones}</select></div>
+      <div style="margin-top:14px"><button id="meter">Meter al buzón</button></div>
+      <p class="mensaje" id="msg"></p>
+    </div>
+    <div id="extra">${extra(eq)}</div>`;
+  $('#n1').value = r.persona.id;
+  $('#meter').onclick = meter;
+}
+
+function extra(eq) {
+  let h = '';
+  if (eq.dar) {
+    h += `<div class="caja c-${eq.dar.equipo.id} borde-color"><h2>Tienen algo que no es suyo</h2>
+      ${eq.dar.entregado ? `<p class="bien">Ya se lo dieron al equipo ${esc(eq.dar.equipo.nombre)}: +${eq.dar.puntos} para ustedes.</p>`
+        : `<p>Este pedazo le falta al <b class="color">equipo ${esc(eq.dar.equipo.nombre)}</b>: <b class="pixel" style="font-size:13px">${esc(eq.dar.codigo)}</b></p>
+           <p class="tenue">Vayan a su mesa y díganselo. Cuando lo usen, ustedes ganan ${eq.dar.puntos}.</p>`}</div>`;
+  }
+  if (eq.faltaLaTiene) {
+    h += `<div class="caja"><p style="margin:0">🔎 Una mitad de su frase no está escondida: la tiene el <b class="color c-${eq.faltaLaTiene.id}">equipo ${esc(eq.faltaLaTiene.nombre)}</b>.</p></div>`;
+  }
+  h += `<p class="tenue" style="font-size:13px">⭐ Si encuentran el tesoro dorado, escriban su código solo en la primera casilla.</p>`;
+  return h;
+}
+
+async function meter() {
+  const a = $('#a').value, b = $('#b').value, n1 = $('#n1').value, n2 = $('#n2').value;
+  const msg = $('#msg');
+  $('#meter').disabled = true;
+  try {
+    const r = await preguntar({ accion: 'codigo', persona, a, b, n1, n2 });
+    if (!r.ok) { msg.className = 'mensaje mal'; msg.textContent = r.error; return; }
+    const tono = { par: 'bien', frase: 'oro', dorado: 'oro', error: 'mal', cerrado: 'mal' }[r.resultado] || 'tenue';
+    msg.className = 'mensaje ' + tono; msg.textContent = r.texto;
+    if (['par', 'frase', 'dorado', 'error', 'repetido'].includes(r.resultado)) { $('#a').value = ''; $('#b').value = ''; }
+    if (r.estado) { ultimo = r.estado; sincronizar(r.estado.ahora); pintar(r.estado); }
+  } catch (e) {
+    msg.className = 'mensaje mal'; msg.textContent = 'No se pudo enviar. Intenta otra vez.';
+  } finally { $('#meter').disabled = false; }
+}
+
+setInterval(() => {
+  const el = $('#reloj');
+  if (el && ultimo && ultimo.fin) el.textContent = mmss(faltan(ultimo.fin));
+}, 500);
+setInterval(ciclo, 8000);
+ciclo();
 </script>
 </body>
 </html>
