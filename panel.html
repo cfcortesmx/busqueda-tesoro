@@ -88,7 +88,8 @@ function pintar() {
   </div>
 
   <div class="caja"><h2>Orden del sorteo (privado)</h2>
-    <table><tr><th>Turno</th><th>Persona</th><th>Piezas</th><th>Lugar</th><th>Karts</th><th>Total</th></tr>
+    <p class="tenue" style="font-size:13px;margin-top:0">+1 por cada palabra donde la anotaron · +5, +3 o +1 si su equipo quedó 1°, 2° o 3° · karts 3, 2, 1 por ronda. Empates al azar.</p>
+    <table><tr><th>Turno</th><th>Persona</th><th>Palabras que armó</th><th>Bono por lugar del equipo</th><th>Karts</th><th>Total</th></tr>
     ${d.ranking.map(x => `<tr><td>${x.turno}</td><td>${esc(x.nombre)}</td><td>${x.piezas}</td><td>${x.lugar}</td><td>${x.karts}</td><td><b>${x.total}</b></td></tr>`).join('')}</table>
   </div>
 
