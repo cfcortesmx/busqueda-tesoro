@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Panel · Brindis 2026</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilos.css?v=5">
+<link rel="stylesheet" href="estilos.css?v=6">
 <style>
   main { max-width: 820px; }
   .fases button { padding: 10px 12px; font-size: 13px; }
@@ -24,8 +24,8 @@
   <div id="vista"><p class="tenue">Cargando…</p></div>
 </main>
 
-<script src="config.js?v=5"></script>
-<script src="comun.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="comun.js?v=6"></script>
 <script>
 const CLAVE = new URLSearchParams(location.search).get('clave');
 const NOMBRES = { registro: '1 · Registro', equipos: '2 · Equipos', busqueda: '3 · Búsqueda', cierre: '4 · Cierre', premiacion: '5 · Premiación', sorteo: '6 · Sorteo' };
@@ -108,8 +108,8 @@ function pintar(forzar) {
 
   for (const id in antes) { const el = document.getElementById(id); if (el && [...(el.options || [{ value: antes[id] }])].some(o => o.value === antes[id])) el.value = antes[id]; }
   document.querySelectorAll('[data-fase]').forEach(b => b.onclick = () => op('fase', { v: b.dataset.fase }, `¿Pasar a ${NOMBRES[b.dataset.fase]}?`));
-  document.querySelectorAll('[data-mover]').forEach(s => s.onchange = () => { s.blur(); op('mover', { id: s.dataset.mover, e: s.value }); });
-  document.querySelectorAll('[data-borrar]').forEach(b => b.onclick = () => op('borrar', { id: b.dataset.borrar }, '¿Quitar a esta persona?'));
+  document.querySelectorAll('[data-mover]').forEach(s => s.onchange = () => { s.blur(); op('mover', { pid: s.dataset.mover, e: s.value }); });
+  document.querySelectorAll('[data-borrar]').forEach(b => b.onclick = () => op('borrar', { pid: b.dataset.borrar }, '¿Quitar a esta persona?'));
   document.querySelectorAll('[data-kart]').forEach(b => b.onclick = () => op('kartborrar', { i: b.dataset.kart }, '¿Borrar esta ronda?'));
   $('#empezar').onclick = () => op('empezar', { min: $('#min').value }, `¿Empezar la búsqueda con ${$('#min').value} minutos?`);
   $('#mas5').onclick = () => op('extender', { min: 5 });
