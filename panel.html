@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Panel · Brindis 2026</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilos.css?v=4">
+<link rel="stylesheet" href="estilos.css?v=5">
 <style>
   main { max-width: 820px; }
   .fases button { padding: 10px 12px; font-size: 13px; }
@@ -24,8 +24,8 @@
   <div id="vista"><p class="tenue">Cargando…</p></div>
 </main>
 
-<script src="config.js?v=4"></script>
-<script src="comun.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="comun.js?v=5"></script>
 <script>
 const CLAVE = new URLSearchParams(location.search).get('clave');
 const NOMBRES = { registro: '1 · Registro', equipos: '2 · Equipos', busqueda: '3 · Búsqueda', cierre: '4 · Cierre', premiacion: '5 · Premiación', sorteo: '6 · Sorteo' };
@@ -115,7 +115,7 @@ function pintar(forzar) {
   $('#mas5').onclick = () => op('extender', { min: 5 });
   $('#armar').onclick = () => op('armar', { n: $('#nequipos').value }, d.activos.length ? '¿Volver a armar los equipos? Se pierden los de ahora.' : '¿Armar los equipos?');
   $('#agregar').onclick = () => { const rid = $('#nuevoR').value, nombre = $('#nuevoN').value; $('#nuevoR').blur(); $('#nuevoN').blur(); op('agregar', rid ? { rid } : { nombre }); };
-  $('#kart').onclick = () => { const v = ['#k1', '#k2', '#k3'].map(s => $(s).value); ['#k1', '#k2', '#k3'].forEach(s => $(s).blur()); op('kart', { a: v[0], b: v[1], c: v[2] }).then(() => ['k1', 'k2', 'k3'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; })); };
+  $('#kart').onclick = () => { const v = ['#k1', '#k2', '#k3'].map(s => $(s).value); ['#k1', '#k2', '#k3'].forEach(s => $(s).blur()); op('kart', { k1: v[0], k2: v[1], k3: v[2] }).then(() => ['k1', 'k2', 'k3'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; })); };
   $('#reiniciar').onclick = () => { if (prompt('Esto borra TODO (registros, equipos, puntos). Escribe SI para confirmar') === 'SI') op('reiniciar', { confirmar: 'SI' }); };
 }
 
