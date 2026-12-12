@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Panel · Brindis 2026</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilos.css">
+<link rel="stylesheet" href="estilos.css?v=4">
 <style>
   main { max-width: 820px; }
   .fases button { padding: 10px 12px; font-size: 13px; }
@@ -24,8 +24,8 @@
   <div id="vista"><p class="tenue">Cargando…</p></div>
 </main>
 
-<script src="config.js"></script>
-<script src="comun.js"></script>
+<script src="config.js?v=4"></script>
+<script src="comun.js?v=4"></script>
 <script>
 const CLAVE = new URLSearchParams(location.search).get('clave');
 const NOMBRES = { registro: '1 · Registro', equipos: '2 · Equipos', busqueda: '3 · Búsqueda', cierre: '4 · Cierre', premiacion: '5 · Premiación', sorteo: '6 · Sorteo' };
@@ -38,16 +38,16 @@ async function op(o, extra = {}, confirmar) {
   if (!r.ok) { m.className = 'mensaje mal'; m.textContent = r.error; return; }
   m.className = 'mensaje bien'; m.textContent = o === 'ver' ? '' : 'Hecho ✔';
   if (o !== 'ver') setTimeout(() => { if (m.textContent === 'Hecho ✔') m.textContent = ''; }, 2500);
-  sincronizar(r.ahora); d = r; pintar();
+  sincronizar(r.ahora); d = r; pintar(o !== 'ver');
 }
 
 function opcionesPersonas(sel = '') {
   return `<option value="">—</option>` + d.personas.map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('');
 }
 
-function pintar() {
-  // no repintar mientras Carlos tiene un campo enfocado
-  if (document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return;
+function pintar(forzar) {
+  // el refresco automático no repinta mientras Carlos tiene un campo enfocado
+  if (!forzar && document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return;
   // lo que Carlos ya eligió o escribió sobrevive al refresco
   const antes = {};
   document.querySelectorAll('#vista input[id], #vista select[id]').forEach(el => { antes[el.id] = el.value; });
