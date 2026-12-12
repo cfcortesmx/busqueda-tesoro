@@ -1,9 +1,13 @@
 // Lo que comparten las tres páginas: llamar a la API y pintar cosas chicas.
 window.preguntar = async function (params) {
   if (!window.API_URL || window.API_URL.includes('PEGAR')) throw new Error('Falta conectar la API');
-  const url = window.API_URL + '?' + new URLSearchParams(params);
+  // Sin campos vacíos: Google contesta 400 a algunos (por ejemplo «c=»).
+  const limpios = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null));
+  const url = window.API_URL + '?' + new URLSearchParams(limpios);
   const r = await fetch(url, { redirect: 'follow' });
-  return r.json();
+  const texto = await r.text();
+  try { return JSON.parse(texto); }
+  catch (e) { return { ok: false, error: 'Google respondió con un error (' + r.status + '). Intenta otra vez.' }; }
 };
 
 window.$ = (s) => document.querySelector(s);
