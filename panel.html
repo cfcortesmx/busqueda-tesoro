@@ -12,6 +12,9 @@
   .fases button.actual { outline: 3px solid var(--texto); }
   select.mini { padding: 6px; font-size: 13px; }
   td button { padding: 6px 10px; font-size: 12px; }
+  #msg { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--panel); border: 2px solid var(--borde);
+         padding: 12px 18px; border-radius: 10px; margin: 0; z-index: 9; }
+  #msg:empty { display: none; }
 </style>
 </head>
 <body>
@@ -45,6 +48,9 @@ function opcionesPersonas(sel = '') {
 function pintar() {
   // no repintar mientras Carlos tiene un campo enfocado
   if (document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return;
+  // lo que Carlos ya eligió o escribió sobrevive al refresco
+  const antes = {};
+  document.querySelectorAll('#vista input[id], #vista select[id]').forEach(el => { antes[el.id] = el.value; });
   const base = location.href.replace(/panel\.html.*$/, '');
   const equipoSel = (p) => `<select class="mini" data-mover="${p.id}"><option value="">sin equipo</option>${d.activos.map(e => {
     const c = d.colores.find(x => x.id === e); return `<option value="${e}" ${p.equipo === e ? 'selected' : ''}>${c.emoji} ${c.nombre}</option>`; }).join('')}</select>`;
@@ -100,6 +106,7 @@ function pintar() {
     <button class="peligro" id="reiniciar">Reiniciar todo</button>
   </div>`;
 
+  for (const id in antes) { const el = document.getElementById(id); if (el && [...(el.options || [{ value: antes[id] }])].some(o => o.value === antes[id])) el.value = antes[id]; }
   document.querySelectorAll('[data-fase]').forEach(b => b.onclick = () => op('fase', { v: b.dataset.fase }, `¿Pasar a ${NOMBRES[b.dataset.fase]}?`));
   document.querySelectorAll('[data-mover]').forEach(s => s.onchange = () => { s.blur(); op('mover', { id: s.dataset.mover, e: s.value }); });
   document.querySelectorAll('[data-borrar]').forEach(b => b.onclick = () => op('borrar', { id: b.dataset.borrar }, '¿Quitar a esta persona?'));
@@ -108,7 +115,7 @@ function pintar() {
   $('#mas5').onclick = () => op('extender', { min: 5 });
   $('#armar').onclick = () => op('armar', { n: $('#nequipos').value }, d.activos.length ? '¿Volver a armar los equipos? Se pierden los de ahora.' : '¿Armar los equipos?');
   $('#agregar').onclick = () => { const rid = $('#nuevoR').value, nombre = $('#nuevoN').value; $('#nuevoR').blur(); $('#nuevoN').blur(); op('agregar', rid ? { rid } : { nombre }); };
-  $('#kart').onclick = () => { const v = ['#k1', '#k2', '#k3'].map(s => $(s).value); ['#k1', '#k2', '#k3'].forEach(s => $(s).blur()); op('kart', { a: v[0], b: v[1], c: v[2] }); };
+  $('#kart').onclick = () => { const v = ['#k1', '#k2', '#k3'].map(s => $(s).value); ['#k1', '#k2', '#k3'].forEach(s => $(s).blur()); op('kart', { a: v[0], b: v[1], c: v[2] }).then(() => ['k1', 'k2', 'k3'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; })); };
   $('#reiniciar').onclick = () => { if (prompt('Esto borra TODO (registros, equipos, puntos). Escribe SI para confirmar') === 'SI') op('reiniciar', { confirmar: 'SI' }); };
 }
 
