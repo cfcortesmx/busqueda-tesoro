@@ -153,6 +153,7 @@ function sorteo() {
   const cab = R.fin
     ? titulo('🎉 ¡Se entregaron todos los premios!')
     : titulo('🎁 Sorteo de regalos', `Ronda ${R.ronda}`) + `<p class="turno aparece" style="margin:16px 0 4px">${esc(R.turno.nombre)}</p><p class="tenue" style="margin:0 0 18px">elige un número</p>`;
+  // Sin tira de premios: que nadie sepa qué hay ni qué queda.
   const tira = `<div class="tira">${datos.premios.filter(p => !p.broma).map(p => `<div class="mini ${R.quedan[p.id] ? '' : 'agotado'}" title="${esc(p.nombre)}"><img src="${p.foto}" alt="${esc(p.nombre)}"><span>×${R.quedan[p.id]}</span></div>`).join('')}</div>`;
   let celdas = '';
   for (let n = 1; n <= R.total; n++) {
@@ -164,7 +165,7 @@ function sorteo() {
   }
   const ganadores = R.fin ? `<div class="caja" style="text-align:left;margin-top:20px"><h2>Ganadores</h2><table>${R.picks.filter(k => k.premio && !P[k.premio].broma)
     .map(k => `<tr><td>${esc(k.nombre)}</td><td>${esc(P[k.premio].nombre)}</td></tr>`).join('')}</table></div>` : '';
-  poner('rifa' + R.total + '-' + R.picks.length, cab + tira + `<div class="nums">${celdas}</div>` + ganadores);
+  poner('rifa' + R.total + '-' + R.picks.length, cab + `<div class="nums">${celdas}</div>` + ganadores);
   document.querySelectorAll('.num[data-n]').forEach(b => { b.onclick = () => abrirNumero(Number(b.dataset.n)); });
   $('#controles').innerHTML = R.fin ? '' : `<button class="sec" id="saltar">Saltar turno (no está)</button>
     <button class="sec" id="deshacer" ${R.picks.length ? '' : 'disabled'}>Deshacer el último</button>`;
