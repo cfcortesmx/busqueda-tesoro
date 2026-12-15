@@ -59,7 +59,7 @@ function pintar(forzar) {
     <div class="fila fases">${d.fases.map(f => `<button class="${f === d.fase ? 'actual' : 'sec'}" data-fase="${f}">${NOMBRES[f]}</button>`).join('')}</div>
     ${d.fin ? `<p>Reloj de la búsqueda: <span class="reloj" id="reloj"></span></p>` : ''}
     <div class="fila" style="margin-top:10px">
-      <input id="min" type="number" value="30" style="width:90px"> <span class="tenue">min</span>
+      <input id="min" type="number" value="15" style="width:90px"> <span class="tenue">min</span>
       <button id="empezar">Empezar búsqueda</button>
       <button class="sec" id="mas5">+5 min</button>
     </div>
