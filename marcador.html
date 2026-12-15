@@ -34,6 +34,10 @@
   .num.vacio { background: transparent; color: #4a4f7a; border: 2px dashed var(--borde); text-decoration: line-through; }
   .num.ganado { background: #f3f1ea; border: 2px solid var(--oro); padding: 4px; }
   .num.ganado img { width: 100%; height: 100%; object-fit: contain; }
+  .num.broma { position: relative; border-style: dashed; opacity: .7; }
+  .num.broma span { position: absolute; right: -6px; top: -8px; font-size: 18px; }
+  .bromita { font-family: "Press Start 2P", monospace; font-size: 26px; line-height: 1.6; color: var(--oro); min-height: 0; margin: 0 0 16px; }
+  .revela .foto { image-rendering: auto; }
   .velo { position: fixed; inset: 0; background: #0b0d1ee6; display: flex; align-items: center; justify-content: center; z-index: 40; padding: 20px; }
   .velo[hidden] { display: none; }
   .revela { text-align: center; max-width: 640px; }
@@ -144,15 +148,16 @@ function sorteo() {
   const cab = R.fin
     ? titulo('🎉 ¡Se entregaron todos los premios!')
     : titulo('🎁 Sorteo de regalos', `Ronda ${R.ronda}`) + `<p class="turno aparece" style="margin:16px 0 4px">${esc(R.turno.nombre)}</p><p class="tenue" style="margin:0 0 18px">elige un número</p>`;
-  const tira = `<div class="tira">${datos.premios.map(p => `<div class="mini ${R.quedan[p.id] ? '' : 'agotado'}" title="${esc(p.nombre)}"><img src="${p.foto}" alt="${esc(p.nombre)}"><span>×${R.quedan[p.id]}</span></div>`).join('')}</div>`;
+  const tira = `<div class="tira">${datos.premios.filter(p => !p.broma).map(p => `<div class="mini ${R.quedan[p.id] ? '' : 'agotado'}" title="${esc(p.nombre)}"><img src="${p.foto}" alt="${esc(p.nombre)}"><span>×${R.quedan[p.id]}</span></div>`).join('')}</div>`;
   let celdas = '';
   for (let n = 1; n <= R.total; n++) {
     const k = abiertos[n];
     celdas += !k ? `<button class="num" data-n="${n}" ${R.fin ? 'disabled' : ''}>${n}</button>`
+      : k.premio && P[k.premio].broma ? `<div class="num ganado broma" title="${n} · ${esc(k.nombre)}"><img src="${P[k.premio].foto}" alt="${esc(P[k.premio].nombre)}"><span>😂</span></div>`
       : k.premio ? `<div class="num ganado" title="${n} · ${esc(k.nombre)}"><img src="${P[k.premio].foto}" alt="${esc(P[k.premio].nombre)}"></div>`
       : `<div class="num vacio" title="${esc(k.nombre)}">${n}</div>`;
   }
-  const ganadores = R.fin ? `<div class="caja" style="text-align:left;margin-top:20px"><h2>Ganadores</h2><table>${R.picks.filter(k => k.premio)
+  const ganadores = R.fin ? `<div class="caja" style="text-align:left;margin-top:20px"><h2>Ganadores</h2><table>${R.picks.filter(k => k.premio && !P[k.premio].broma)
     .map(k => `<tr><td>${esc(k.nombre)}</td><td>${esc(P[k.premio].nombre)}</td></tr>`).join('')}</table></div>` : '';
   poner('rifa' + R.total + '-' + R.picks.length, cab + tira + `<div class="nums">${celdas}</div>` + ganadores);
   document.querySelectorAll('.num[data-n]').forEach(b => { b.onclick = () => abrirNumero(Number(b.dataset.n)); });
@@ -187,11 +192,17 @@ async function abrirNumero(n) {
     velo.innerHTML = pr
       ? `<div class="revela aparece"><p class="oro pixel" style="font-size:18px">🎉 ¡Premio!</p><img class="foto" src="${pr.foto}" alt="${esc(pr.nombre)}">
           <h1 style="margin:10px 0 4px">${esc(pr.nombre)}</h1><p class="tenue" style="margin:0">${esc(pr.desc)}</p>
-          <p class="turno" style="margin:18px 0">${esc(k.nombre)}</p><button id="cerrarVelo">Siguiente turno</button></div>`
+          <p class="turno" style="margin:18px 0">${esc(k.nombre)}</p><p id="esBroma" class="bromita"></p><button id="cerrarVelo" ${pr.broma ? 'hidden' : ''}>Siguiente turno</button></div>`
       : `<div class="revela aparece"><p class="cuenta" style="font-size:72px;margin:10px 0">😅</p><h1>Sin premio</h1>
           <p class="tenue">Ánimo, ${esc(k.nombre)}${r.rifa.fin ? '' : ': puede tocarte en la siguiente ronda'}</p><button id="cerrarVelo">Siguiente turno</button></div>`;
   }
   $('#cerrarVelo').onclick = () => { velo.hidden = true; revelando = false; pintada = ''; pintar(); };
+  const k2 = datos.rifa && datos.rifa.picks[datos.rifa.picks.length - 1];
+  const pb = r.ok && k2 && k2.premio && datos.premios.find(p => p.id === k2.premio);
+  if (pb && pb.broma) setTimeout(() => {   // primero parece premio; luego se descubre
+    $('#esBroma').innerHTML = '😂 ¡Es broma!<br><span class="tenue" style="font-size:16px">Sigues en el juego</span>';
+    $('#esBroma').classList.add('aparece'); $('#cerrarVelo').hidden = false;
+  }, 2500);
 }
 
 setInterval(() => { const el = $('#reloj'); if (el && datos && datos.fin) el.textContent = mmss(faltan(datos.fin)); }, 500);

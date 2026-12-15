@@ -103,13 +103,14 @@ function pintar(forzar) {
     ${(() => {
       const R = d.rifa, P = Object.fromEntries(d.premios.map(p => [p.id, p]));
       const unidades = d.premios.reduce((n, p) => n + p.cantidad, 0);
+      const reales = d.premios.filter(p => !p.broma).reduce((n, p) => n + p.cantidad, 0);
       const sugerido = Math.max(Math.round(d.personas.length * 1.5), unidades + 10);
       const cambiar = !R || !R.picks.length ? `<div class="fila" style="margin:10px 0"><input id="totalRifa" type="number" min="${unidades}" placeholder="${R ? R.total : sugerido}" style="width:90px">
           <span class="tenue">números</span><button class="sec" id="rifa">${R ? 'Cambiar y volver a esconder' : 'Esconder premios ahora'}</button></div>` : '';
-      if (!R) return `<p class="tenue" style="margin-top:0">${unidades} premios. Al pasar a la fase Sorteo se esconden solos detrás de ${sugerido} números (1.5 por persona, mínimo ${unidades + 10}).</p>${cambiar}`;
-      const ganadores = R.picks.filter(k => k.premio);
+      if (!R) return `<p class="tenue" style="margin-top:0">${reales} premios y ${unidades - reales} de broma. Al pasar a la fase Sorteo se esconden solos detrás de ${sugerido} números (1.5 por persona, mínimo ${unidades + 10}).</p>${cambiar}`;
+      const ganadores = R.picks.filter(k => k.premio && !P[k.premio].broma);
       return `<p style="margin-top:0">${R.total} números · ${R.participantes} participantes · ${R.fin ? '<b class="bien">Terminado</b>' : `Ronda ${R.ronda} · turno de <b>${esc(R.turno.nombre)}</b>`}</p>${cambiar}
-        <p class="tenue" style="font-size:13px">Quedan: ${d.premios.map(p => `${esc(p.nombre)} ×${R.quedan[p.id]}`).join(' · ')}</p>
+        <p class="tenue" style="font-size:13px">Quedan: ${d.premios.filter(p => !p.broma).map(p => `${esc(p.nombre)} ×${R.quedan[p.id]}`).join(' · ')}</p>
         <table><tr><th>#</th><th>Ganó</th><th>Premio</th><th>Número</th></tr>${ganadores.map((k, i) => `<tr><td>${i + 1}</td><td>${esc(k.nombre)}</td><td>${esc(P[k.premio].nombre)}</td><td>${k.num}</td></tr>`).join('')}</table>`;
     })()}
   </div>
