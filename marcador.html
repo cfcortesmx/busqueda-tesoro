@@ -6,7 +6,7 @@
 <title>Marcador · Brindis MagmaLabs 2026</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilos.css?v=7">
+<link rel="stylesheet" href="estilos.css?v=8">
 <style>
   main { max-width: 900px; text-align: center; }
   .barra { display: flex; align-items: center; gap: 14px; margin: 12px 0; text-align: left; }
@@ -22,13 +22,32 @@
   .cuenta { font-family: "Press Start 2P", monospace; font-size: 120px; color: var(--oro); margin: 60px 0; }
   .turno { font-family: "Press Start 2P", monospace; font-size: 32px; line-height: 1.5; margin: 30px 0; }
   .controles { margin-top: 24px; display: flex; gap: 10px; justify-content: center; }
+  .tira { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 0 0 18px; }
+  .mini { position: relative; width: 74px; height: 58px; background: #f3f1ea; border-radius: 10px; padding: 4px; }
+  .mini img { width: 100%; height: 100%; object-fit: contain; }
+  .mini span { position: absolute; right: -6px; bottom: -6px; background: var(--oro); color: #1b1f3a; font-weight: 800; font-size: 12px; border-radius: 999px; padding: 2px 6px; }
+  .mini.agotado { opacity: .25; }
+  .nums { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+  .num { height: 58px; border-radius: 10px; font: 800 20px Inter, sans-serif; display: flex; align-items: center; justify-content: center; padding: 0; }
+  button.num { background: var(--panel); color: var(--texto); border: 2px solid var(--borde); }
+  button.num:hover { background: var(--oro); color: #1b1f3a; }
+  .num.vacio { background: transparent; color: #4a4f7a; border: 2px dashed var(--borde); text-decoration: line-through; }
+  .num.ganado { background: #f3f1ea; border: 2px solid var(--oro); padding: 4px; }
+  .num.ganado img { width: 100%; height: 100%; object-fit: contain; }
+  .velo { position: fixed; inset: 0; background: #0b0d1ee6; display: flex; align-items: center; justify-content: center; z-index: 40; padding: 20px; }
+  .velo[hidden] { display: none; }
+  .revela { text-align: center; max-width: 640px; }
+  .revela .foto { width: 100%; max-width: 420px; max-height: 300px; object-fit: contain; background: #f3f1ea; border-radius: 16px; padding: 16px; margin-top: 12px; }
+  .tambor { font-size: 64px; margin: 0; animation: tambor .25s infinite alternate; }
+  @keyframes tambor { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
 </style>
 </head>
 <body>
 <main><div id="vista"><p class="tenue">Cargando…</p></div><div class="controles" id="controles"></div></main>
+<div id="velo" class="velo" hidden></div>
 
-<script src="config.js?v=7"></script>
-<script src="comun.js?v=7"></script>
+<script src="config.js?v=8"></script>
+<script src="comun.js?v=8"></script>
 <script>
 const CLAVE = new URLSearchParams(location.search).get('clave');
 let datos = null, pintada = '', mostrados = 0, revelando = false;
@@ -116,17 +135,63 @@ function premiacion() {
   const b = $('#sig'); if (b) b.onclick = () => { mostrados++; premiacion(); };
 }
 
-// ---------------------------------------------------------------- sorteo: solo el turno, sin puntos
+// ---------------------------------------------------------------- sorteo: números con premios escondidos
 function sorteo() {
-  const lista = datos.ranking;
-  if (!mostrados) mostrados = 1;
-  const x = lista[mostrados - 1];
-  poner('sor' + mostrados, titulo('🎁 Sorteo de regalos', `Turno ${mostrados} de ${lista.length}`) +
-    (x ? `<p class="turno aparece">${esc(x.nombre)}</p>` : ''));
-  $('#controles').innerHTML = `<button class="sec" id="ant" ${mostrados <= 1 ? 'disabled' : ''}>Anterior</button>
-    <button id="sig" ${mostrados >= lista.length ? 'disabled' : ''}>Siguiente turno</button>`;
-  $('#ant').onclick = () => { mostrados--; sorteo(); };
-  $('#sig').onclick = () => { mostrados++; sorteo(); };
+  const R = datos.rifa;
+  if (!R) return poner('sinrifa', titulo('🎁 Sorteo de regalos', 'Preparando…'));
+  const P = Object.fromEntries(datos.premios.map(p => [p.id, p]));
+  const abiertos = Object.fromEntries(R.picks.filter(k => k.num).map(k => [k.num, k]));
+  const cab = R.fin
+    ? titulo('🎉 ¡Se entregaron todos los premios!')
+    : titulo('🎁 Sorteo de regalos', `Ronda ${R.ronda}`) + `<p class="turno aparece" style="margin:16px 0 4px">${esc(R.turno.nombre)}</p><p class="tenue" style="margin:0 0 18px">elige un número</p>`;
+  const tira = `<div class="tira">${datos.premios.map(p => `<div class="mini ${R.quedan[p.id] ? '' : 'agotado'}" title="${esc(p.nombre)}"><img src="${p.foto}" alt="${esc(p.nombre)}"><span>×${R.quedan[p.id]}</span></div>`).join('')}</div>`;
+  let celdas = '';
+  for (let n = 1; n <= R.total; n++) {
+    const k = abiertos[n];
+    celdas += !k ? `<button class="num" data-n="${n}" ${R.fin ? 'disabled' : ''}>${n}</button>`
+      : k.premio ? `<div class="num ganado" title="${n} · ${esc(k.nombre)}"><img src="${P[k.premio].foto}" alt="${esc(P[k.premio].nombre)}"></div>`
+      : `<div class="num vacio" title="${esc(k.nombre)}">${n}</div>`;
+  }
+  const ganadores = R.fin ? `<div class="caja" style="text-align:left;margin-top:20px"><h2>Ganadores</h2><table>${R.picks.filter(k => k.premio)
+    .map(k => `<tr><td>${esc(k.nombre)}</td><td>${esc(P[k.premio].nombre)}</td></tr>`).join('')}</table></div>` : '';
+  poner('rifa' + R.total + '-' + R.picks.length, cab + tira + `<div class="nums">${celdas}</div>` + ganadores);
+  document.querySelectorAll('.num[data-n]').forEach(b => { b.onclick = () => abrirNumero(Number(b.dataset.n)); });
+  $('#controles').innerHTML = R.fin ? '' : `<button class="sec" id="saltar">Saltar turno (no está)</button>
+    <button class="sec" id="deshacer" ${R.picks.length ? '' : 'disabled'}>Deshacer el último</button>`;
+  if (!R.fin) {
+    $('#saltar').onclick = () => operar('saltar', {}, `¿Saltar el turno de ${R.turno.nombre}?`);
+    $('#deshacer').onclick = () => operar('deshacer', {}, '¿Deshacer el último número abierto?');
+  }
+}
+
+async function operar(op, extra, pregunta) {
+  if (pregunta && !confirm(pregunta)) return;
+  const r = await preguntar({ accion: 'admin', clave: CLAVE, op, ...extra });
+  if (!r.ok) return alert(r.error);
+  datos = r; pintada = ''; pintar();
+}
+
+async function abrirNumero(n) {
+  if (revelando) return;
+  revelando = true;
+  const velo = $('#velo');
+  velo.innerHTML = `<div class="revela"><p class="tenue">Número</p><p class="cuenta" style="margin:10px 0">${n}</p><p class="tambor">🥁</p></div>`;
+  velo.hidden = false;
+  const [r] = await Promise.all([preguntar({ accion: 'admin', clave: CLAVE, op: 'abrir', num: n }), new Promise(ok => setTimeout(ok, 1800))]);
+  if (!r.ok) {
+    velo.innerHTML = `<div class="revela"><p class="mal">${esc(r.error)}</p><button id="cerrarVelo">Regresar</button></div>`;
+  } else {
+    datos = r;
+    const k = r.rifa.picks[r.rifa.picks.length - 1];
+    const pr = k.premio && r.premios.find(p => p.id === k.premio);
+    velo.innerHTML = pr
+      ? `<div class="revela aparece"><p class="oro pixel" style="font-size:18px">🎉 ¡Premio!</p><img class="foto" src="${pr.foto}" alt="${esc(pr.nombre)}">
+          <h1 style="margin:10px 0 4px">${esc(pr.nombre)}</h1><p class="tenue" style="margin:0">${esc(pr.desc)}</p>
+          <p class="turno" style="margin:18px 0">${esc(k.nombre)}</p><button id="cerrarVelo">Siguiente turno</button></div>`
+      : `<div class="revela aparece"><p class="cuenta" style="font-size:72px;margin:10px 0">😅</p><h1>Sin premio</h1>
+          <p class="tenue">Ánimo, ${esc(k.nombre)}${r.rifa.fin ? '' : ': puede tocarte en la siguiente ronda'}</p><button id="cerrarVelo">Siguiente turno</button></div>`;
+  }
+  $('#cerrarVelo').onclick = () => { velo.hidden = true; revelando = false; pintada = ''; pintar(); };
 }
 
 setInterval(() => { const el = $('#reloj'); if (el && datos && datos.fin) el.textContent = mmss(faltan(datos.fin)); }, 500);
