@@ -94,7 +94,7 @@ function pintar(forzar) {
   </div>
 
   <div class="caja"><h2>Orden del sorteo (privado)</h2>
-    <p class="tenue" style="font-size:13px;margin-top:0">+1 por cada palabra donde la anotaron · +5, +3 o +1 si su equipo quedó 1°, 2° o 3° · karts 3, 2, 1 por ronda. Empates al azar.</p>
+    <p class="tenue" style="font-size:13px;margin-top:0">+1 por cada palabra donde la anotaron · +5, +3 o +1 si su equipo quedó 1°, 2° o 3° · karts 3, 2, 1 por ronda. Empates al azar. Los 3 primeros tienen 2ª oportunidad en la ronda 1.</p>
     <table><tr><th>Turno</th><th>Persona</th><th>Palabras que armó</th><th>Bono por lugar del equipo</th><th>Karts</th><th>Total</th></tr>
     ${d.ranking.map(x => `<tr><td>${x.turno}</td><td>${esc(x.nombre)}</td><td>${x.piezas}</td><td>${x.lugar}</td><td>${x.karts}</td><td><b>${x.total}</b></td></tr>`).join('')}</table>
   </div>
@@ -109,7 +109,7 @@ function pintar(forzar) {
           <span class="tenue">números</span><button class="sec" id="rifa">${R ? 'Cambiar y volver a esconder' : 'Esconder premios ahora'}</button></div>` : '';
       if (!R) return `<p class="tenue" style="margin-top:0">${reales} premios y ${unidades - reales} de broma. Al pasar a la fase Sorteo se esconden solos detrás de ${sugerido} números (1.5 por persona, mínimo ${unidades + 10}).</p>${cambiar}`;
       const ganadores = R.picks.filter(k => k.premio && !P[k.premio].broma);
-      return `<p style="margin-top:0">${R.total} números · ${R.participantes} participantes · ${R.fin ? '<b class="bien">Terminado</b>' : `Ronda ${R.ronda} · turno de <b>${esc(R.turno.nombre)}</b>`}</p>${cambiar}
+      return `<p style="margin-top:0">${R.total} números · ${R.participantes} participantes · ${R.fin ? '<b class="bien">Terminado</b>' : `Ronda ${R.ronda} · turno de <b>${esc(R.turno.nombre)}</b>${R.segunda ? ' (2ª oportunidad)' : ''}`}</p>${cambiar}
         <p class="tenue" style="font-size:13px">Quedan: ${d.premios.filter(p => !p.broma).map(p => `${esc(p.nombre)} ×${R.quedan[p.id]}`).join(' · ')}</p>
         <table><tr><th>#</th><th>Ganó</th><th>Premio</th><th>Número</th></tr>${ganadores.map((k, i) => `<tr><td>${i + 1}</td><td>${esc(k.nombre)}</td><td>${esc(P[k.premio].nombre)}</td><td>${k.num}</td></tr>`).join('')}</table>`;
     })()}
