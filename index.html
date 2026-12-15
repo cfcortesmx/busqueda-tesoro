@@ -162,7 +162,8 @@ function extra(eq) {
 }
 
 async function meter() {
-  const a = $('#a').value, b = $('#b').value, n1 = $('#n1').value, n2 = $('#n2').value;
+  const guion = v => v.replace(/[\u2010-\u2015\u2212]/g, '-');  // el guion que no se corta en las notas de Gather
+  const a = guion($('#a').value), b = guion($('#b').value), n1 = $('#n1').value, n2 = $('#n2').value;
   const msg = $('#msg');
   $('#meter').disabled = true;
   try {
