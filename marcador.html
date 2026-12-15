@@ -142,7 +142,12 @@ function premiacion() {
 // ---------------------------------------------------------------- sorteo: números con premios escondidos
 function sorteo() {
   const R = datos.rifa;
-  if (!R) return poner('sinrifa', titulo('🎁 Sorteo de regalos', 'Preparando…'));
+  if (!R) {   // pasa si se entró a Sorteo antes de tener los premios: se esconden aquí mismo
+    poner('sinrifa', titulo('🎁 Sorteo de regalos', 'Los premios todavía no están escondidos.'));
+    $('#controles').innerHTML = `<button id="esconder">Esconder premios y empezar</button>`;
+    $('#esconder').onclick = () => operar('rifa', {});
+    return;
+  }
   const P = Object.fromEntries(datos.premios.map(p => [p.id, p]));
   const abiertos = Object.fromEntries(R.picks.filter(k => k.num).map(k => [k.num, k]));
   const cab = R.fin
