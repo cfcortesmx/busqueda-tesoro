@@ -49,3 +49,15 @@ button:disabled { opacity: .5; cursor: wait; }
 .grande { font-family: "Press Start 2P", monospace; font-size: 40px; color: var(--oro); }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 td, th { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--borde); }
+/* Ayuda de atajos */
+.ay-boton { position: fixed; right: 16px; bottom: 16px; width: 44px; height: 44px; padding: 0; border-radius: 50%;
+  font: 800 20px Inter, sans-serif; background: var(--borde); color: var(--texto); z-index: 50; box-shadow: 0 4px 12px #0006; }
+.ay-boton:hover { background: var(--oro); color: #1b1f3a; }
+.ay-fondo { position: fixed; inset: 0; background: #0009; display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 60; }
+.ay-fondo[hidden] { display: none; }
+.ay-caja { background: var(--panel); border: 2px solid var(--borde); border-radius: 12px; padding: 20px; width: 100%; max-width: 460px; max-height: 90vh; overflow: auto; }
+.ay-caja h3 { font: 800 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: 1px; color: var(--oro); margin: 16px 0 6px; }
+.ay-fila { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--borde); font-size: 15px; }
+.ay-k { font-weight: 800; white-space: nowrap; }
+.ay-nota { font-size: 13px; margin: 0; }
+.ay-cerrar { padding: 6px 10px; }

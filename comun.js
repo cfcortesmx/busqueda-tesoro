@@ -26,3 +26,42 @@ window.guardado = {
   set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { memoria[k] = v; } },
   del: (k) => { try { localStorage.removeItem(k); } catch (e) { delete memoria[k]; } },
 };
+
+// Ayuda: botón «?» flotante con los atajos de Gather, en todas las páginas.
+(function () {
+  const filas = (xs) => xs.map(([k, t]) => `<div class="ay-fila"><span class="ay-k">${k}</span><span>${t}</span></div>`).join('');
+  const html = `<div class="ay-caja" role="dialog" aria-label="Atajos de Gather">
+    <div class="fila" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">Atajos de Gather</h2><button class="sec ay-cerrar" aria-label="Cerrar">✕</button></div>
+    <p class="tenue ay-nota">Mientras esta ventana está abierta, las teclas escriben aquí. Ciérrala con <b>Esc</b> para moverte.</p>
+    <h3>Moverte</h3>${filas([
+      ['← ↑ → ↓ &nbsp;o&nbsp; W A S D', 'Caminar'],
+      ['Doble clic', 'Caminar hasta ese punto'],
+      ['G (mantener)', 'Modo fantasma: atraviesas a la gente'],
+    ])}
+    <h3>Objetos</h3>${filas([
+      ['X', 'Abrir el objeto que tienes cerca'],
+      ['Esc', 'Cerrarlo'],
+    ])}
+    <h3>Reacciones</h3>${filas([
+      ['1', '👋 Saludar'], ['2', '❤️ Corazón'], ['3', '🎉 Fiesta'], ['4', '👍 Pulgar arriba'],
+      ['Z', '💃 Bailar'], ['F', '🎊 Confeti'],
+    ])}
+    <h3>Micrófono y cámara</h3>${filas([
+      ['Ctrl/⌘ + Shift + A', 'Prender o apagar micrófono'],
+      ['Ctrl/⌘ + Shift + V', 'Prender o apagar cámara'],
+    ])}
+    <p class="tenue ay-nota" style="margin-top:12px">Más reacciones en la barra de abajo de Gather.</p>
+  </div>`;
+  function montar() {
+    const b = document.createElement('button');
+    b.className = 'ay-boton'; b.textContent = '?'; b.title = 'Atajos de Gather'; b.setAttribute('aria-label', 'Atajos de Gather');
+    const fondo = document.createElement('div');
+    fondo.className = 'ay-fondo'; fondo.hidden = true; fondo.innerHTML = html;
+    const cerrar = () => { fondo.hidden = true; };
+    b.onclick = () => { fondo.hidden = false; };
+    fondo.onclick = (e) => { if (e.target === fondo || e.target.closest('.ay-cerrar')) cerrar(); };
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !fondo.hidden) cerrar(); });
+    document.body.append(b, fondo);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();
+})();
