@@ -87,16 +87,28 @@ function pintar(forzar) {
       <td><button class="sec" data-kart="${i}">Borrar</button></td></tr>`).join('')}</table>
   </div>
 
+  <div class="caja"><h2>Puntos extra o correcciones</h2>
+    <p class="tenue" style="font-size:13px;margin-top:0">Para lo improvisado (chistes, vestuario, mejor speech) o para corregir un error: usa un número negativo para quitar. A una persona suma al orden del sorteo; a un equipo, a su puntaje y su lugar.</p>
+    <div class="fila"><select id="xPara"><option value="">¿A quién?</option>
+        <optgroup label="Equipos">${d.equipos.map(e => `<option value="e:${e.id}">${e.emoji} Equipo ${esc(e.nombre)}</option>`).join('')}</optgroup>
+        <optgroup label="Personas">${d.personas.map(p => `<option value="p:${p.id}">${esc(p.nombre)}</option>`).join('')}</optgroup></select>
+      <input id="xPts" type="number" step="1" placeholder="Puntos" style="width:90px">
+      <input id="xMotivo" placeholder="Motivo (ej. mejor vestuario)" style="flex:1;min-width:160px">
+      <button id="extra">Guardar</button></div>
+    <table style="margin-top:10px">${(d.extras || []).map((x, i) => `<tr><td${x.equipo ? ` class="c-${x.equipo}"` : ''}><span${x.equipo ? ' class="color"' : ''}>${esc(x.quien)}</span></td><td><b>${x.pts > 0 ? '+' : ''}${x.pts}</b></td><td class="tenue">${esc(x.motivo)}</td>
+      <td><button class="sec" data-extra="${i}">Borrar</button></td></tr>`).join('')}</table>
+  </div>
+
   <div class="caja"><h2>Equipos (en vivo, sin congelar)</h2>
-    <table><tr><th>#</th><th>Equipo</th><th>Pts</th><th>Palabras</th><th>Bono</th><th>Dio</th><th>Dorado</th><th>Errores</th></tr>
+    <table><tr><th>#</th><th>Equipo</th><th>Pts</th><th>Palabras</th><th>Bono</th><th>Dio</th><th>Dorado</th><th>Extra</th><th>Errores</th></tr>
     ${d.equipos.map(e => `<tr><td>${e.lugar}</td><td class="c-${e.id}"><span class="color">${e.emoji} ${e.nombre}</span></td><td><b>${e.puntos}</b></td>
-      <td>${e.pares}/${e.total}</td><td>${e.bonoFrase}</td><td>${e.dar}</td><td>${e.dorado}</td><td>${e.errores}</td></tr>`).join('')}</table>
+      <td>${e.pares}/${e.total}</td><td>${e.bonoFrase}</td><td>${e.dar}</td><td>${e.dorado}</td><td>${e.extra || 0}</td><td>${e.errores}</td></tr>`).join('')}</table>
   </div>
 
   <div class="caja"><h2>Orden del sorteo (privado)</h2>
-    <p class="tenue" style="font-size:13px;margin-top:0">+1 por cada palabra donde la anotaron · +5, +3 o +1 si su equipo quedó 1°, 2° o 3° · karts 3, 2, 1 por ronda. Empates al azar. Los 3 primeros tienen 2ª oportunidad en la ronda 1.</p>
-    <table><tr><th>Turno</th><th>Persona</th><th>Palabras que armó</th><th>Bono por lugar del equipo</th><th>Karts</th><th>Total</th></tr>
-    ${d.ranking.map(x => `<tr><td>${x.turno}</td><td>${esc(x.nombre)}</td><td>${x.piezas}</td><td>${x.lugar}</td><td>${x.karts}</td><td><b>${x.total}</b></td></tr>`).join('')}</table>
+    <p class="tenue" style="font-size:13px;margin-top:0">+1 por cada palabra donde la anotaron · +5, +3 o +1 si su equipo quedó 1°, 2° o 3° · karts 3, 2, 1 por ronda · más los extras. Empates al azar. Los 3 primeros tienen 2ª oportunidad en la ronda 1.</p>
+    <table><tr><th>Turno</th><th>Persona</th><th>Palabras que armó</th><th>Bono por lugar del equipo</th><th>Karts</th><th>Extra</th><th>Total</th></tr>
+    ${d.ranking.map(x => `<tr><td>${x.turno}</td><td>${esc(x.nombre)}</td><td>${x.piezas}</td><td>${x.lugar}</td><td>${x.karts}</td><td>${x.extra || 0}</td><td><b>${x.total}</b></td></tr>`).join('')}</table>
   </div>
 
   <div class="caja"><h2>Sorteo de regalos</h2>
@@ -126,6 +138,12 @@ function pintar(forzar) {
   document.querySelectorAll('[data-fase]').forEach(b => b.onclick = () => op('fase', { v: b.dataset.fase }, `¿Pasar a ${NOMBRES[b.dataset.fase]}?`));
   document.querySelectorAll('[data-mover]').forEach(s => s.onchange = () => { s.blur(); op('mover', { pid: s.dataset.mover, e: s.value }); });
   document.querySelectorAll('[data-borrar]').forEach(b => b.onclick = () => op('borrar', { pid: b.dataset.borrar }, '¿Quitar a esta persona?'));
+  document.querySelectorAll('[data-extra]').forEach(b => b.onclick = () => op('extraborrar', { i: b.dataset.extra }, '¿Borrar estos puntos?'));
+  $('#extra').onclick = () => {
+    const para = $('#xPara').value, pts = $('#xPts').value, motivo = $('#xMotivo').value;
+    ['#xPara', '#xPts', '#xMotivo'].forEach(s => $(s).blur());
+    op('extra', { para, pts, motivo }).then(() => { if ($('#msg').textContent === 'Hecho ✔') ['xPara', 'xPts', 'xMotivo'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; }); });
+  };
   document.querySelectorAll('[data-kart]').forEach(b => b.onclick = () => op('kartborrar', { i: b.dataset.kart }, '¿Borrar esta ronda?'));
   $('#empezar').onclick = () => op('empezar', { min: $('#min').value }, `¿Empezar la búsqueda con ${$('#min').value} minutos?`);
   $('#mas5').onclick = () => op('extender', { min: 5 });
