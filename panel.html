@@ -133,7 +133,12 @@ function pintar(forzar) {
   $('#agregar').onclick = () => { const rid = $('#nuevoR').value, nombre = $('#nuevoN').value; $('#nuevoR').blur(); $('#nuevoN').blur(); op('agregar', rid ? { rid } : { nombre }); };
   $('#kart').onclick = () => { const v = ['#k1', '#k2', '#k3'].map(s => $(s).value); ['#k1', '#k2', '#k3'].forEach(s => $(s).blur()); op('kart', { k1: v[0], k2: v[1], k3: v[2] }).then(() => ['k1', 'k2', 'k3'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; })); };
   if ($('#rifa')) $('#rifa').onclick = () => op('rifa', { total: $('#totalRifa').value }, '¿Esconder los premios otra vez al azar?');
-  $('#reiniciar').onclick = () => { if (prompt('Esto borra TODO (registros, equipos, puntos). Escribe SI para confirmar') === 'SI') op('reiniciar', { confirmar: 'SI' }); };
+  $('#reiniciar').onclick = () => {
+    const r = prompt('Esto borra TODO (registros, equipos, puntos y sorteo). Escribe SI para confirmar');
+    if (r === null) return;
+    if (r.trim().toUpperCase().replace('Í', 'I') === 'SI') op('reiniciar', { confirmar: 'SI' });
+    else { const m = $('#msg'); m.className = 'mensaje mal'; m.textContent = 'No se reinició: escribe SI para confirmar.'; }
+  };
 }
 
 setInterval(() => { const el = $('#reloj'); if (el && d && d.fin) el.textContent = mmss(faltan(d.fin)); }, 500);
