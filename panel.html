@@ -152,10 +152,9 @@ function pintar(forzar) {
   $('#kart').onclick = () => { const v = ['#k1', '#k2', '#k3'].map(s => $(s).value); ['#k1', '#k2', '#k3'].forEach(s => $(s).blur()); op('kart', { k1: v[0], k2: v[1], k3: v[2] }).then(() => ['k1', 'k2', 'k3'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; })); };
   if ($('#rifa')) $('#rifa').onclick = () => op('rifa', { total: $('#totalRifa').value }, '¿Esconder los premios otra vez al azar?');
   $('#reiniciar').onclick = () => {
-    const r = prompt('Esto borra TODO (registros, equipos, puntos y sorteo). Escribe SI para confirmar');
-    if (r === null) return;
-    if (r.trim().toUpperCase().replace('Í', 'I') === 'SI') op('reiniciar', { confirmar: 'SI' });
-    else { const m = $('#msg'); m.className = 'mensaje mal'; m.textContent = 'No se reinició: escribe SI para confirmar.'; }
+    if (!confirm('¿Reiniciar todo? Se borran registros, equipos, puntos, karts y sorteo.')) return;
+    if (!confirm('Última confirmación: esto no se puede deshacer. ¿Borrar todo?')) return;
+    op('reiniciar', { confirmar: 'SI' });
   };
 }
 
