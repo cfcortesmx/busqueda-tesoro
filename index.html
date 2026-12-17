@@ -6,7 +6,7 @@
 <title>Brindis MagmaLabs 2026</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilos.css?v=8">
+<link rel="stylesheet" href="estilos.css?v=9">
 </head>
 <body>
 <main>
@@ -17,8 +17,8 @@
   <div id="vista"><p class="tenue">Cargando…</p></div>
 </main>
 
-<script src="config.js?v=8"></script>
-<script src="comun.js?v=8"></script>
+<script src="config.js?v=9"></script>
+<script src="comun.js?v=9"></script>
 <script>
 const LLAVE = 'brindis2026_persona';
 let persona = guardado.get(LLAVE);
@@ -159,6 +159,7 @@ function extra(eq) {
     h += `<div class="caja"><p style="margin:0">🔎 Una mitad de su frase no está escondida: la tiene el <b class="color c-${eq.faltaLaTiene.id}">equipo ${esc(eq.faltaLaTiene.nombre)}</b>.</p></div>`;
   }
   h += `<p class="tenue" style="font-size:13px">⭐ Si encuentran el tesoro dorado, escriban su código solo en la primera casilla.</p>`;
+  h += `<p style="font-size:14px"><a class="oro" href="instrucciones.html">📖 ¿Dudas? Ve cómo se juega</a></p>`;
   return h;
 }
 

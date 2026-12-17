@@ -32,6 +32,7 @@ window.guardado = {
   const filas = (xs) => xs.map(([k, t]) => `<div class="ay-fila"><span class="ay-k">${k}</span><span>${t}</span></div>`).join('');
   const html = `<div class="ay-caja" role="dialog" aria-label="Atajos de Gather">
     <div class="fila" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">Atajos de Gather</h2><button class="sec ay-cerrar" aria-label="Cerrar">✕</button></div>
+    <a class="ay-guia" href="instrucciones.html">📖 ¿Dudas? Ve cómo se juega la búsqueda</a>
     <p class="tenue ay-nota">Mientras esta ventana está abierta, las teclas escriben aquí. Ciérrala con <b>Esc</b> para moverte.</p>
     <h3>Moverte</h3>${filas([
       ['← ↑ → ↓ &nbsp;o&nbsp; W A S D', 'Caminar'],
